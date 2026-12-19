@@ -221,6 +221,12 @@
     await video.play().catch(() => {});
     await new Promise(r => video.videoWidth ? r() : video.addEventListener('loadedmetadata', r, { once: true }));
   }
+  // the camera only runs while it's needed (calibration and the countdown); otherwise it's switched off
+  function stopCamera() {
+    if (!stream) return;
+    stream.getTracks().forEach(tr => tr.stop());
+    stream = null; video.srcObject = null;
+  }
 
   // ---------- fisheye (WebGL) ----------
   // Bulges the middle and squeezes the edge, like looking out from inside a glass bauble.
@@ -340,10 +346,13 @@
     .forEach(([f, w]) => tone(f, 0.25, 'triangle', 0.15, w));
 
   // ---------- state ----------
-  // intro → calib → idle → shoot (3-2-1 × 5) → play → idle
+  // intro → calib → idle → wake (camera on) → shoot (3-2-1 × 5) → play → idle
   let mode = 'intro', modeAt = 0, frames = [], jitter = [], shotIdx = 0, flashAt = -1e9, lastCount = 0;
   let errMsg = '', buttons = {};
-  const setMode = m => { mode = m; modeAt = performance.now(); };
+  const setMode = m => {
+    mode = m; modeAt = performance.now();
+    if (m === 'idle' || m === 'play') stopCamera();
+  };
 
   let wakeLock = null;
   async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {} }
@@ -412,14 +421,15 @@
     }
 
     else {
-      checkDark(t);
-      if (mode === 'idle') {
+      if (stream) checkDark(t);
+      if (mode === 'idle' || mode === 'wake') {
         const i = Math.floor(el / FRAME_MS) % SANTA.length, j = santaJitter[i];
         drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => {
           ctx.save(); ctx.translate(x + j.x * rr, y + j.y * rr); ctx.rotate(j.a);
           ctx.drawImage(SANTA[i], -rr * 1.04, -rr * 1.04, rr * 2.08, rr * 2.08); ctx.restore();
         });
-        pill('tap me!', cx, cy + r * .62 + Math.sin(t / 250) * r * .015, r * .2);
+        if (mode === 'wake') pill('starting camera…', cx, cy + r * .62, r * .17);
+        else pill(errMsg || 'tap me!', cx, cy + r * .62 + Math.sin(t / 250) * r * .015, r * .2);
       }
       else if (mode === 'shoot') {
         drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => drawCam(x, y, rr), false);
@@ -492,7 +502,7 @@
 
     // photobooth: hold 2 s anywhere to go back to calibration
     held = false; holdStart = performance.now();
-    holdTimer = setTimeout(() => { held = true; holdStart = 0; setMode('calib'); }, HOLD_MS);
+    holdTimer = setTimeout(() => { held = true; holdStart = 0; startCamera().catch(() => {}); setMode('calib'); }, HOLD_MS);
   });
 
   cv.addEventListener('pointermove', e => {
@@ -519,7 +529,14 @@
     clearTimeout(holdTimer); const wasHolding = holdStart; holdStart = 0;
     if (held || !wasHolding || e.type === 'pointercancel') return;
     const x = e.clientX, y = e.clientY;
-    if (mode === 'idle') { lastCount = -1; shotIdx = 0; frames = []; setMode('shoot'); }
+    if (mode === 'idle') {
+      // tap → switch the camera on, then start the countdown
+      errMsg = ''; setMode('wake');
+      startCamera()
+        .then(() => new Promise(r => video.readyState >= 2 ? r() : video.addEventListener('loadeddata', r, { once: true })))
+        .then(() => { if (mode !== 'wake') return stopCamera(); lastCount = -1; shotIdx = 0; frames = []; dark = false; setMode('shoot'); })
+        .catch(err => { console.error(err); errMsg = 'allow camera, then tap'; setMode('idle'); });
+    }
     else if (mode === 'play') { frames = []; setMode('idle'); }   // tap → back to the start
   }
   cv.addEventListener('pointerup', up);

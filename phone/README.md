@@ -41,7 +41,7 @@ A photobooth for a cardboard Christmas tree with a round hole cut in it. The pho
 3. The ornament shows a sample stop-motion of Santa until you start. **Tap the ornament**: it counts down 3-2-1 before each of the 5 snaps. The camera has a slight fisheye effect, so it looks like you're inside the bauble.
 4. The 5 snaps loop as a stop-motion ornament (gold rim, sparkles, falling snow). Tap the ornament to go back to the start.
 
-Hold the ornament for 2 seconds to go back to calibration. If the ornament says "can't see you", the camera is covered or the room is too dark. Nothing is uploaded; the photos stay on the phone.
+Hold the ornament for 2 seconds to go back to calibration. If the ornament says "can't see you", the camera is covered or the room is too dark. The camera is only switched on during calibration and the countdown; it turns off while Santa or your stop-motion is playing. Nothing is uploaded; the photos stay on the phone.
 
 ### 🧪 Phone demo (`/demo/`)
 One page that demos every phone sensor and output from the KU brief deck, for class and for kids to try. Pick a tile, or link straight to one with a hash, e.g. `/demo/#tilt`. The ‹ › buttons step through all of them.
