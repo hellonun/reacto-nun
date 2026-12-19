@@ -27,8 +27,7 @@
   const cv = document.getElementById('cv');
   const video = document.getElementById('video');
   const GREEN = '#2fbf5b', INK = '#1f1a17', GOLD = '#ffcc33', RED = '#e2343d';
-  const SHOTS = 5, FRAME_MS = 280, SHOT_GAP_MS = 1100, HOLD_MS = 2000;
-  const POSES = ['Smile!', 'Silly face!', 'Surprised!', 'Wave!', 'Big hug!'];
+  const SHOTS = 5, FRAME_MS = 280, TICK_MS = 600, SHOT_GAP_MS = TICK_MS * 3, HOLD_MS = 2000;
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem('reacto-xmas-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -198,7 +197,7 @@
     .forEach(([f, w]) => tone(f, 0.25, 'triangle', 0.15, w));
 
   // ---------- state ----------
-  // intro → calib → idle → count → shoot → play → idle
+  // intro → calib → idle → shoot (3-2-1 × 5) → play → idle
   let mode = 'intro', modeAt = 0, frames = [], jitter = [], shotIdx = 0, flashAt = -1e9, lastCount = 0;
   let errMsg = '', buttons = {};
   const setMode = m => { mode = m; modeAt = performance.now(); };
@@ -271,21 +270,18 @@
         if (dark) text('📷 can\u2019t see you', cx, cy, r * .13, GOLD);
         else text('Tap me!', cx, cy + r * .5, r * .2 * (1 + Math.sin(t / 250) * .06));
       }
-      else if (mode === 'count') {
-        drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => drawCam(x, y, rr));
-        const n = 3 - Math.floor(el / 800);
-        if (n >= 1) {
-          if (n !== lastCount) { lastCount = n; tone(660, .12, 'square', .12); }
-          text(String(n), cx, cy, r * .7 * (1 + (1 - (el % 800) / 800) * .3), GOLD);
-        } else { shotIdx = 0; frames = []; setMode('shoot'); }
-      }
       else if (mode === 'shoot') {
         drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => drawCam(x, y, rr), false);
         const into = Math.max(0, el - shotIdx * SHOT_GAP_MS);
-        text(`${shotIdx + 1} / ${SHOTS}`, cx, cy - r * .55, r * .15);
-        text(POSES[shotIdx], cx, cy + r * .5, r * .16, GOLD);
-        text('•'.repeat(Math.min(3, Math.floor(into / (SHOT_GAP_MS / 4)))), cx, cy + r * .7, r * .15);
-        if (into >= SHOT_GAP_MS * .85) {
+        // 3-2-1 before every shot
+        const n = 3 - Math.floor(into / TICK_MS);
+        if (n >= 1) {
+          const key = shotIdx * 10 + n;
+          if (key !== lastCount) { lastCount = key; tone(660, .12, 'square', .12); }
+          text(String(n), cx, cy, r * .7 * (1 + (1 - (into % TICK_MS) / TICK_MS) * .3), GOLD);
+        }
+        text(`${shotIdx + 1} / ${SHOTS}`, cx, cy - r * .6, r * .13);
+        if (into >= SHOT_GAP_MS) {
           frames.push(capture()); shutter(); flashAt = t; shotIdx++;
           if (shotIdx >= SHOTS) {
             jitter = frames.map(() => ({ a: (Math.random() - .5) * .05, x: (Math.random() - .5) * .025, y: (Math.random() - .5) * .025 }));
@@ -376,7 +372,7 @@
     clearTimeout(holdTimer); const wasHolding = holdStart; holdStart = 0;
     if (held || !wasHolding || e.type === 'pointercancel') return;
     const x = e.clientX, y = e.clientY;
-    if (mode === 'idle') { lastCount = 0; setMode('count'); }
+    if (mode === 'idle') { lastCount = -1; shotIdx = 0; frames = []; setMode('shoot'); }
     else if (mode === 'play') { frames = []; setMode('idle'); }   // tap → back to the start
   }
   cv.addEventListener('pointerup', up);
