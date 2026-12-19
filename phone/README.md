@@ -55,11 +55,11 @@ Every demo that needs the camera, microphone, motion or location asks first with
 ## Hosting on GitHub Pages
 This folder is the whole website. `.github/workflows/pages.yml` publishes only `phone/` whenever something in it changes on `main` (Settings → Pages → Source must be **GitHub Actions**).
 
-- Hub: `https://hellonun.github.io/reacto/`
-- Eyes: `https://hellonun.github.io/reacto/eyes/`
-- Engine: `https://hellonun.github.io/reacto/engine/`
-- Demo: `https://hellonun.github.io/reacto/demo/`
-- Xmas Tree: `https://hellonun.github.io/reacto/xmas-tree/`
+- Hub: `https://hellonun.github.io/reacto-nun/`
+- Eyes: `https://hellonun.github.io/reacto-nun/eyes/`
+- Engine: `https://hellonun.github.io/reacto-nun/engine/`
+- Demo: `https://hellonun.github.io/reacto-nun/demo/`
+- Xmas Tree: `https://hellonun.github.io/reacto-nun/xmas-tree/`
 
 To add a creation, make a new folder here with an `index.html` and add a card for it in `index.html`.
 
