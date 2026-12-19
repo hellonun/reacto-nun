@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#123d2a">
+<meta name="theme-color" content="#2fbf5b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Reacto · Xmas Tree</title>
@@ -11,114 +11,64 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1f1a17; --cream:#fff8ec; --pink:#ff5d8f; --green:#123d2a; --red:#e2343d; --gold:#ffcc33; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; overflow:hidden; background:var(--green); color:var(--ink);
-    font-family:'Baloo 2', system-ui, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; }
-  .screen { position:fixed; inset:0; display:none; }
-  .screen.on { display:block; }
-
-  .btn { font:inherit; font-weight:800; font-size:20px; border:4px solid var(--ink); border-radius:999px;
-    padding:6px 22px; background:#fff; color:var(--ink); cursor:pointer; box-shadow:0 5px 0 var(--ink); white-space:nowrap; }
-  .btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--ink); }
-  .btn.go { background:var(--red); color:#fff; font-size:26px; padding:6px 34px; }
-  .btn.small { font-size:16px; padding:2px 14px; border-width:3px; box-shadow:0 3px 0 var(--ink); }
-
-  /* intro */
-  #intro { background:var(--cream); overflow:auto; padding:max(22px, env(safe-area-inset-top)) 22px 30px; }
-  #intro .wrap { max-width:440px; margin:0 auto; display:flex; flex-direction:column; gap:14px; align-items:center; text-align:center; }
-  #intro h1 { font-size:44px; line-height:1; margin:6px 0 0; }
-  #intro .sub { font-size:18px; opacity:.7; margin:0; }
-  .tree { font-size:84px; line-height:1; animation:wiggle 2.4s ease-in-out infinite; }
-  @keyframes wiggle { 0%,100% { transform:rotate(-4deg); } 50% { transform:rotate(4deg); } }
-  .steps { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:10px; font-size:18px; line-height:1.25; text-align:left; }
-  .steps li { display:flex; gap:10px; align-items:flex-start; }
-  .steps b.n { flex:0 0 auto; width:28px; height:28px; border-radius:50%; background:var(--ink); color:#fff; display:grid; place-items:center; font-size:16px; }
-  .steps small { display:block; opacity:.6; font-size:.8em; }
-  .err { color:var(--red); font-weight:800; font-size:16px; min-height:1em; margin:0; }
-
-  /* calibrate */
-  #calib { background:var(--green); touch-action:none; color:#fff; }
-  #calibCanvas, #boothCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  .panel { position:absolute; left:0; right:0; bottom:0; padding:12px 18px max(16px, env(safe-area-inset-bottom));
-    background:rgba(10,30,20,.88); display:flex; flex-direction:column; gap:8px; align-items:center; text-align:center; }
-  .panel p { margin:0; font-size:15px; line-height:1.25; opacity:.9; }
-  .panel .row { display:flex; gap:10px; align-items:center; width:100%; max-width:420px; }
-  .panel input[type=range] { flex:1; accent-color:var(--gold); height:28px; }
-  .camhint { position:absolute; top:max(8px, env(safe-area-inset-top)); left:0; right:0; text-align:center; font-size:14px; color:#fff; opacity:.85; pointer-events:none; }
-
-  /* booth */
-  #booth { background:#000; touch-action:none; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#2fbf5b; overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none; font-family:'Baloo 2', system-ui, sans-serif; }
+  #cv { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  #video { position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; }
 </style>
 </head>
 <body>
-
-<!-- 1. Intro -->
-<section class="screen on" id="intro">
-  <div class="wrap">
-    <div class="tree">🎄</div>
-    <h1>Xmas Tree</h1>
-    <p class="sub">Become an ornament! 5 snaps turn into a stop-motion bauble.</p>
-    <ul class="steps">
-      <li><b class="n">1</b><div>Lock your phone in <b>portrait</b> and turn the volume up.</div></li>
-      <li><b class="n">2</b><div>Line up the circle with the hole in your cardboard tree.<small>Every phone is a different size, so you only do this once.</small></div></li>
-      <li><b class="n">3</b><div>Slide the phone into the tree, screen facing out.</div></li>
-      <li><b class="n">4</b><div><b>Tap the ornament</b>, then strike 5 poses!<small>Hold the ornament for 2 seconds to come back here.</small></div></li>
-    </ul>
-    <button class="btn go" id="startBtn">Start camera</button>
-    <p class="err" id="err"></p>
-  </div>
-</section>
-
-<!-- 2. Calibrate -->
-<section class="screen" id="calib">
-  <canvas id="calibCanvas"></canvas>
-  <div class="camhint">📷 Your selfie camera is up here, so make sure the cardboard doesn't cover it.</div>
-  <div class="panel">
-    <p><b>Drag the circle</b> onto where the hole in your tree is. Use the slider to make it the same size.</p>
-    <div class="row"><span>➖</span><input type="range" id="size" min="0.15" max="0.5" step="0.005"><span>➕</span></div>
-    <div class="row" style="justify-content:center">
-      <button class="btn small" id="resetBtn">Reset</button>
-      <button class="btn go" id="doneBtn">Done 🎄</button>
-    </div>
-  </div>
-</section>
-
-<!-- 3. Photobooth -->
-<section class="screen" id="booth">
-  <canvas id="boothCanvas"></canvas>
-</section>
-
-<video id="video" playsinline muted autoplay style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+<canvas id="cv"></canvas>
+<video id="video" playsinline muted autoplay></video>
 
 <script>
 (() => {
-  const $ = s => document.querySelector(s);
-  const video = $('#video');
-  const SHOTS = 5, FRAME_MS = 280, SHOT_GAP_MS = 1100;
+  const cv = document.getElementById('cv');
+  const video = document.getElementById('video');
+  const GREEN = '#2fbf5b', INK = '#1f1a17', GOLD = '#ffcc33', RED = '#e2343d';
+  const SHOTS = 5, FRAME_MS = 280, SHOT_GAP_MS = 1100, HOLD_MS = 2000;
   const POSES = ['Smile!', 'Silly face!', 'Surprised!', 'Wave!', 'Big hug!'];
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem('reacto-xmas-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('reacto-xmas-' + k, JSON.stringify(v)); } catch (e) {} },
   };
-  // circle position: centre as a fraction of screen width/height, radius as a fraction of screen width
-  const DEFAULT = { x: 0.5, y: 0.55, r: 0.34 };
-  let circle = Object.assign({}, DEFAULT, store.get('circle', {}));
-
-  function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
-
-  // ---------- canvases ----------
-  function fit(cv) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = innerWidth, h = innerHeight;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    }
-    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return ctx;
-  }
+  // circle: centre as a fraction of screen width/height, radius as a fraction of screen width (0.475 = 95% wide)
+  const DEFAULT = { x: 0.5, y: 0.5, r: 0.475 };
+  let circle = Object.assign({}, DEFAULT, store.get('circle-v2', {}));
+  const saveCircle = () => store.set('circle-v2', circle);
   const geom = () => ({ cx: circle.x * innerWidth, cy: circle.y * innerHeight, r: circle.r * innerWidth });
+
+  // ---------- canvas ----------
+  const ctx = cv.getContext('2d');
+  function fit() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function text(str, x, y, size, color = '#fff', outline = true) {
+    ctx.save();
+    ctx.font = `800 ${size}px 'Baloo 2', system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (outline) { ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(31,26,23,.85)'; ctx.strokeText(str, x, y); }
+    ctx.fillStyle = color; ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+  // round button drawn on the canvas; returns a hit area
+  function button(label, x, y, w, h, bg = '#fff', fg = INK) {
+    ctx.save();
+    ctx.fillStyle = INK; roundRect(x - w / 2, y - h / 2 + 4, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = bg; roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.restore();
+    text(label, x, y + 1, h * 0.5, fg, false);
+    return { x: x - w / 2, y: y - h / 2, w, h: h + 4 };
+  }
+  function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  const hit = (b, x, y) => b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
   // ---------- camera ----------
   let stream = null;
@@ -130,89 +80,97 @@
     await new Promise(r => video.videoWidth ? r() : video.addEventListener('loadedmetadata', r, { once: true }));
   }
 
-  // draw the camera (mirrored, square centre crop) into a circle
-  function drawSource(ctx, src, cx, cy, r, mirror) {
-    const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
-    if (!sw || !sh) return;
+  // ---------- fisheye (WebGL) ----------
+  // Bulges the middle and squeezes the edge, like looking out from inside a glass bauble.
+  const FE = 640;
+  const fe = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = FE;
+    const gl = c.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false });
+    if (!gl) return null;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a; varying vec2 v; void main(){ v=a*.5+.5; gl_Position=vec4(a,0.,1.); }'));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec2 v; uniform sampler2D t; uniform vec4 crop; uniform float mirror; uniform float k;
+      void main(){
+        vec2 p = v*2.-1.; float r = length(p);
+        float rs = r*((1.-k) + k*r*r);            // barrel: centre magnified, rim compressed
+        vec2 q = r > 0.0001 ? p*(rs/r) : p;
+        vec2 uv = q*.5+.5;
+        if (mirror > .5) uv.x = 1.-uv.x;
+        uv.y = 1.-uv.y;
+        gl_FragColor = texture2D(t, crop.xy + uv*crop.zw);
+      }`));
+    gl.linkProgram(p); gl.useProgram(p);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(w => gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const U = n => gl.getUniformLocation(p, n);
+    gl.viewport(0, 0, FE, FE);
+    return { c, render(src, mirror = true, k = 0.6) {
+      const sw = src.videoWidth, sh2 = src.videoHeight; if (!sw) return false;
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); } catch (e) { return false; }
+      const s = Math.min(sw, sh2);
+      gl.uniform4f(U('crop'), (sw - s) / 2 / sw, (sh2 - s) / 2 / sh2, s / sw, s / sh2);
+      gl.uniform1f(U('mirror'), mirror ? 1 : 0); gl.uniform1f(U('k'), k);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      return true;
+    } };
+  })();
+
+  // camera into a circle: fisheye when available, otherwise a plain mirrored crop
+  function drawCam(cx, cy, r, fisheye = true) {
+    if (fisheye && fe && fe.render(video)) { ctx.drawImage(fe.c, cx - r, cy - r, r * 2, r * 2); return; }
+    const sw = video.videoWidth, sh = video.videoHeight; if (!sw) return;
     const s = Math.min(sw, sh);
-    ctx.save();
-    ctx.translate(cx, cy);
-    if (mirror) ctx.scale(-1, 1);
-    ctx.drawImage(src, (sw - s) / 2, (sh - s) / 2, s, s, -r, -r, r * 2, r * 2);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(-1, 1);
+    ctx.drawImage(video, (sw - s) / 2, (sh - s) / 2, s, s, -r, -r, r * 2, r * 2);
     ctx.restore();
   }
 
   // ---------- ornament look ----------
   const sparkles = Array.from({ length: 14 }, () => ({ a: Math.random() * Math.PI * 2, d: 0.72 + Math.random() * 0.2, p: Math.random() * 6, s: 0.5 + Math.random() * 0.6 }));
   const flakes = Array.from({ length: 22 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, v: 0.05 + Math.random() * 0.08, s: 0.012 + Math.random() * 0.02, w: Math.random() * 6 }));
-
-  function star(ctx, x, y, R) {
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4, rr = i % 2 ? R * 0.28 : R;
-      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-    }
-    ctx.closePath(); ctx.fill();
+  function star(c, x, y, R) {
+    c.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? R * 0.28 : R; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    c.closePath(); c.fill();
   }
-
-  // paints the bauble: content(ctx, cx, cy, r) draws the picture inside the circle
-  function drawOrnament(ctx, cx, cy, r, t, content, opts = {}) {
-    ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-    // deep red glass behind the photo (shows while loading)
-    const bg = ctx.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r);
+  function drawOrnament(c, cx, cy, r, t, content, snow = true) {
+    c.save();
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.clip();
+    const bg = c.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r);
     bg.addColorStop(0, '#ff5a5f'); bg.addColorStop(1, '#7a0f18');
-    ctx.fillStyle = bg; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    if (content) content(ctx, cx, cy, r);
-    // warm festive tint at the edge, like curved glass
-    const edge = ctx.createRadialGradient(cx, cy, r * .55, cx, cy, r);
-    edge.addColorStop(0, 'rgba(120,0,10,0)'); edge.addColorStop(1, 'rgba(120,0,10,.55)');
-    ctx.fillStyle = edge; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    // snow
-    if (opts.snow !== false) {
-      ctx.fillStyle = 'rgba(255,255,255,.9)';
+    c.fillStyle = bg; c.fillRect(cx - r, cy - r, r * 2, r * 2);
+    if (content) content(cx, cy, r);
+    // darker curved-glass edge
+    const edge = c.createRadialGradient(cx, cy, r * .6, cx, cy, r);
+    edge.addColorStop(0, 'rgba(90,0,10,0)'); edge.addColorStop(1, 'rgba(90,0,10,.6)');
+    c.fillStyle = edge; c.fillRect(cx - r, cy - r, r * 2, r * 2);
+    if (snow) {
+      c.fillStyle = 'rgba(255,255,255,.9)';
       for (const f of flakes) {
-        const y = ((f.y + 1 + t / 1000 * f.v) % 2) - 1;
-        const x = f.x + Math.sin(t / 900 + f.w) * 0.03;
-        ctx.beginPath(); ctx.arc(cx + x * r, cy + y * r, f.s * r, 0, Math.PI * 2); ctx.fill();
+        const y = ((f.y + 1 + t / 1000 * f.v) % 2) - 1, x = f.x + Math.sin(t / 900 + f.w) * 0.03;
+        c.beginPath(); c.arc(cx + x * r, cy + y * r, f.s * r, 0, Math.PI * 2); c.fill();
       }
     }
-    // glossy highlight
-    const g = ctx.createRadialGradient(cx - r * .42, cy - r * .48, 0, cx - r * .42, cy - r * .48, r * .55);
-    g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    ctx.beginPath(); ctx.ellipse(cx - r * .38, cy - r * .55, r * .22, r * .07, -0.6, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
-    // twinkling gold sparkles near the rim
+    const g = c.createRadialGradient(cx - r * .42, cy - r * .48, 0, cx - r * .42, cy - r * .48, r * .55);
+    g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(cx - r, cy - r, r * 2, r * 2);
+    c.beginPath(); c.ellipse(cx - r * .38, cy - r * .58, r * .22, r * .06, -0.6, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
     for (const s of sparkles) {
-      const tw = (Math.sin(t / 260 + s.p) + 1) / 2;
-      if (tw < 0.35) continue;
-      ctx.fillStyle = `rgba(255,236,150,${tw})`;
-      star(ctx, cx + Math.cos(s.a) * s.d * r, cy + Math.sin(s.a) * s.d * r, r * 0.06 * s.s * tw);
+      const tw = (Math.sin(t / 260 + s.p) + 1) / 2; if (tw < 0.35) continue;
+      c.fillStyle = `rgba(255,236,150,${tw})`;
+      star(c, cx + Math.cos(s.a) * s.d * r, cy + Math.sin(s.a) * s.d * r, r * 0.06 * s.s * tw);
     }
-    ctx.restore();
-    // gold rim
-    const w = Math.max(4, r * 0.07);
-    const rim = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    rim.addColorStop(0, '#fff3b0'); rim.addColorStop(.35, '#ffcc33'); rim.addColorStop(.7, '#b7791f'); rim.addColorStop(1, '#ffe27a');
-    ctx.lineWidth = w; ctx.strokeStyle = rim;
-    ctx.beginPath(); ctx.arc(cx, cy, r - w / 2, 0, Math.PI * 2); ctx.stroke();
-    // dotted inner trim
-    ctx.fillStyle = '#fff3b0';
-    const n = 36;
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2;
-      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * (r - w * 1.6), cy + Math.sin(a) * (r - w * 1.6), w * 0.22, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-
-  function bigText(ctx, cx, cy, r, text, size, color = '#fff') {
-    ctx.save();
-    ctx.font = `800 ${size}px 'Baloo 2', system-ui, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(31,26,23,.85)';
-    ctx.strokeText(text, cx, cy); ctx.fillStyle = color; ctx.fillText(text, cx, cy);
-    ctx.restore();
+    c.restore();
+    const w = Math.max(4, r * 0.05);
+    const rim = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    rim.addColorStop(0, '#fff3b0'); rim.addColorStop(.35, GOLD); rim.addColorStop(.7, '#b7791f'); rim.addColorStop(1, '#ffe27a');
+    c.lineWidth = w; c.strokeStyle = rim; c.beginPath(); c.arc(cx, cy, r - w / 2, 0, Math.PI * 2); c.stroke();
   }
 
   // ---------- sound ----------
@@ -229,193 +187,205 @@
     const a = audio(); if (!a) return;
     const len = a.sampleRate * 0.08, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    const s = a.createBufferSource(), g = a.createGain(); g.gain.value = 0.5;
-    s.buffer = buf; s.connect(g).connect(a.destination); s.start();
+    const s = a.createBufferSource(), g = a.createGain(); g.gain.value = 0.5; s.buffer = buf; s.connect(g).connect(a.destination); s.start();
   }
-  const jingle = () => [784, 784, 784, 784, 784, 784, 784, 988, 659, 698, 784].forEach((f, i) =>
-    tone(f, 0.25, 'triangle', 0.15, [0, .18, .36, .6, .78, .96, 1.2, 1.38, 1.56, 1.74, 1.92][i]));
+  const jingle = () => [[784, 0], [784, .18], [784, .36], [784, .6], [784, .78], [784, .96], [784, 1.2], [988, 1.38], [659, 1.56], [698, 1.74], [784, 1.92]]
+    .forEach(([f, w]) => tone(f, 0.25, 'triangle', 0.15, w));
 
-  // ---------- intro ----------
-  $('#startBtn').addEventListener('click', async () => {
-    audio();
-    $('#err').textContent = '';
-    try {
-      await startCamera();
-      openCalib();
-    } catch (e) {
-      $('#err').textContent = 'Camera didn\u2019t start. Allow camera access and make sure the page is on https.';
-      console.error(e);
-    }
-  });
+  // ---------- state ----------
+  // intro → calib → idle → count → shoot → play (→ saved) → idle
+  let mode = 'intro', modeAt = 0, frames = [], jitter = [], shotIdx = 0, flashAt = -1e9, lastCount = 0;
+  let saving = false, saved = false, errMsg = '', buttons = {};
+  const setMode = m => { mode = m; modeAt = performance.now(); };
 
-  // ---------- calibrate ----------
-  const cc = $('#calibCanvas');
-  const size = $('#size');
-  let calibOn = false;
-  function openCalib() {
-    show('calib'); calibOn = true;
-    size.value = circle.r;
-    stopBooth();
-    requestAnimationFrame(calibLoop);
-  }
-  function calibLoop(t) {
-    if (!calibOn) return;
-    const ctx = fit(cc);
-    ctx.fillStyle = '#123d2a'; ctx.fillRect(0, 0, innerWidth, innerHeight);
-    // a hint of cardboard so it feels like the tree
-    const { cx, cy, r } = geom();
-    drawOrnament(ctx, cx, cy, r, t, (c, x, y, rr) => drawSource(c, video, x, y, rr, true), { snow: false });
-    ctx.save();
-    ctx.setLineDash([10, 8]); ctx.lineWidth = 3; ctx.strokeStyle = '#fff';
-    ctx.beginPath(); ctx.arc(cx, cy, r + 8, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-    bigText(ctx, cx, cy + r + 30, r, 'drag me', 20, '#ffcc33');
-    requestAnimationFrame(calibLoop);
-  }
-  let drag = null;
-  cc.addEventListener('pointerdown', e => {
-    const { cx, cy } = geom();
-    drag = { id: e.pointerId, dx: e.clientX - cx, dy: e.clientY - cy };
-    cc.setPointerCapture(e.pointerId);
-  });
-  cc.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    circle.x = Math.min(1, Math.max(0, (e.clientX - drag.dx) / innerWidth));
-    circle.y = Math.min(1, Math.max(0, (e.clientY - drag.dy) / innerHeight));
-  });
-  const endDrag = () => { drag = null; store.set('circle', circle); };
-  cc.addEventListener('pointerup', endDrag); cc.addEventListener('pointercancel', endDrag);
-  size.addEventListener('input', () => { circle.r = +size.value; store.set('circle', circle); });
-  $('#resetBtn').addEventListener('click', () => { circle = Object.assign({}, DEFAULT); size.value = circle.r; store.set('circle', circle); });
-  $('#doneBtn').addEventListener('click', () => { store.set('circle', circle); calibOn = false; openBooth(); });
+  let wakeLock = null;
+  async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {} }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode !== 'intro') keepAwake(); });
 
-  // ---------- photobooth ----------
-  const bc = $('#boothCanvas');
-  let boothOn = false, state = 'idle', stateAt = 0, frames = [], shotIdx = 0, flashAt = -1e9, wakeLock = null;
-  let jitter = [];
   const probe = document.createElement('canvas'); probe.width = probe.height = 16;
-  let dark = false, darkCheckAt = 0;
-
-  async function keepAwake() {
-    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+  let dark = false, darkAt = 0;
+  function checkDark(t) {
+    if (t - darkAt < 500 || !video.videoWidth) return; darkAt = t;
+    const p = probe.getContext('2d', { willReadFrequently: true }); p.drawImage(video, 0, 0, 16, 16);
+    const d = p.getImageData(0, 0, 16, 16).data; let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+    dark = s / 256 < 22;
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && boothOn) keepAwake(); });
-
-  function openBooth() {
-    show('booth'); boothOn = true; setState(frames.length === SHOTS ? 'play' : 'idle');
-    keepAwake();
-    requestAnimationFrame(boothLoop);
-  }
-  function stopBooth() { boothOn = false; }
-  function setState(s) { state = s; stateAt = performance.now(); }
 
   function capture() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 640;
-    const ctx = c.getContext('2d');
-    drawSource(ctx, video, 320, 320, 320, true);
+    const c = document.createElement('canvas'); c.width = c.height = FE;
+    const x = c.getContext('2d');
+    if (fe && fe.render(video)) x.drawImage(fe.c, 0, 0);
+    else { const sw = video.videoWidth, sh = video.videoHeight, s = Math.min(sw, sh); x.translate(FE, 0); x.scale(-1, 1); x.drawImage(video, (sw - s) / 2, (sh - s) / 2, s, s, 0, 0, FE, FE); }
     return c;
   }
+  const drawFrame = i => (cx, cy, r) => {
+    const j = jitter[i] || { a: 0, x: 0, y: 0 };
+    ctx.save(); ctx.translate(cx + j.x * r, cy + j.y * r); ctx.rotate(j.a);
+    ctx.drawImage(frames[i], -r * 1.04, -r * 1.04, r * 2.08, r * 2.08); ctx.restore();
+  };
 
-  function checkDark(t) {
-    if (t - darkCheckAt < 500 || !video.videoWidth) return;
-    darkCheckAt = t;
-    const p = probe.getContext('2d', { willReadFrequently: true });
-    p.drawImage(video, 0, 0, 16, 16);
-    const d = p.getImageData(0, 0, 16, 16).data;
-    let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
-    dark = sum / 256 < 22;
-  }
-
-  function boothLoop(t) {
-    if (!boothOn) return;
-    const ctx = fit(bc);
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  // ---------- main loop ----------
+  function loop(t) {
+    fit();
     const { cx, cy, r } = geom();
-    const el = t - stateAt;
-    checkDark(t);
+    const el = Math.max(0, t - modeAt);
+    buttons = {};
+    ctx.fillStyle = GREEN; ctx.fillRect(0, 0, innerWidth, innerHeight);
 
-    if (state === 'idle') {
-      drawOrnament(ctx, cx, cy, r, t, (c, x, y, rr) => drawSource(c, video, x, y, rr, true));
-      const pulse = 1 + Math.sin(t / 250) * 0.06;
-      if (dark) bigText(ctx, cx, cy, r, '📷 can\u2019t see you', r * 0.16, '#ffcc33');
-      else bigText(ctx, cx, cy + r * .45, r, 'Tap me!', r * 0.26 * pulse, '#fff');
+    if (mode === 'intro') {
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+      text('🎄', cx, cy - r * .42, r * .36, '#fff', false);
+      text('Xmas Tree', cx, cy - r * .1, r * .2, INK, false);
+      text('Become a stop-motion ornament', cx, cy + r * .07, r * .075, 'rgba(31,26,23,.65)', false);
+      buttons.start = button('Start camera', cx, cy + r * .34, r * .9, r * .2, RED, '#fff');
+      if (errMsg) text(errMsg, cx, cy + r * .62, r * .06, RED, false);
     }
-    else if (state === 'count') {
-      drawOrnament(ctx, cx, cy, r, t, (c, x, y, rr) => drawSource(c, video, x, y, rr, true));
-      const n = 3 - Math.floor(el / 800);
-      if (n >= 1) {
-        if (n !== drawn) { drawn = n; tone(660, .12, 'square', .12); }
-        const k = 1 + (1 - (el % 800) / 800) * .3;
-        bigText(ctx, cx, cy, r, String(n), r * 0.9 * k, '#ffcc33');
-      } else { shotIdx = 0; frames = []; setState('shoot'); }
+
+    else if (mode === 'calib') {
+      // minimal: live camera, white ring, controls
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = '#000'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      drawCam(cx, cy, r, false);
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.restore();
+      ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, r - 2, 0, Math.PI * 2); ctx.stroke();
+      text('Drag to move · pinch to resize', cx, cy - r * .55, r * .075);
+      text('Fit me to the hole', cx, cy - r * .38, r * .11);
+      const bs = r * .22;
+      buttons.minus = button('−', cx - r * .5, cy + r * .1, bs, bs);
+      buttons.plus = button('+', cx + r * .5, cy + r * .1, bs, bs);
+      buttons.reset = button('Reset', cx, cy + r * .1, r * .36, bs * .7);
+      buttons.done = button('Done', cx, cy + r * .5, r * .6, r * .2, RED, '#fff');
     }
-    else if (state === 'shoot') {
-      drawOrnament(ctx, cx, cy, r, t, (c, x, y, rr) => drawSource(c, video, x, y, rr, true), { snow: false });
-      const into = el - shotIdx * SHOT_GAP_MS;
-      // pose prompt, then a quick tick-tick, then the snap
-      bigText(ctx, cx, cy - r * .5, r, `${shotIdx + 1} / ${SHOTS}`, r * 0.2, '#fff');
-      bigText(ctx, cx, cy + r * .5, r, POSES[shotIdx], r * 0.2, '#ffcc33');
-      const dots = Math.min(3, Math.floor(into / (SHOT_GAP_MS / 4)));
-      bigText(ctx, cx, cy + r * .75, r, '•'.repeat(dots), r * 0.2, '#fff');
-      if (into >= SHOT_GAP_MS * 0.85) {
-        frames.push(capture()); shutter(); flashAt = t; shotIdx++;
-        if (shotIdx >= SHOTS) {
-          jitter = frames.map(() => ({ a: (Math.random() - .5) * 0.06, x: (Math.random() - .5) * 0.03, y: (Math.random() - .5) * 0.03 }));
-          setState('play'); setTimeout(jingle, 300);
-        } else {
-          stateAt = t - shotIdx * SHOT_GAP_MS; // next shot timer starts now
+
+    else {
+      checkDark(t);
+      if (mode === 'idle') {
+        drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => drawCam(x, y, rr));
+        if (dark) text('📷 can\u2019t see you', cx, cy, r * .13, GOLD);
+        else text('Tap me!', cx, cy + r * .5, r * .2 * (1 + Math.sin(t / 250) * .06));
+      }
+      else if (mode === 'count') {
+        drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => drawCam(x, y, rr));
+        const n = 3 - Math.floor(el / 800);
+        if (n >= 1) {
+          if (n !== lastCount) { lastCount = n; tone(660, .12, 'square', .12); }
+          text(String(n), cx, cy, r * .7 * (1 + (1 - (el % 800) / 800) * .3), GOLD);
+        } else { shotIdx = 0; frames = []; setMode('shoot'); }
+      }
+      else if (mode === 'shoot') {
+        drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => drawCam(x, y, rr), false);
+        const into = Math.max(0, el - shotIdx * SHOT_GAP_MS);
+        text(`${shotIdx + 1} / ${SHOTS}`, cx, cy - r * .55, r * .15);
+        text(POSES[shotIdx], cx, cy + r * .5, r * .16, GOLD);
+        text('•'.repeat(Math.min(3, Math.floor(into / (SHOT_GAP_MS / 4)))), cx, cy + r * .7, r * .15);
+        if (into >= SHOT_GAP_MS * .85) {
+          frames.push(capture()); shutter(); flashAt = t; shotIdx++;
+          if (shotIdx >= SHOTS) {
+            jitter = frames.map(() => ({ a: (Math.random() - .5) * .05, x: (Math.random() - .5) * .025, y: (Math.random() - .5) * .025 }));
+            saved = false; setMode('play'); setTimeout(jingle, 300);
+          } else modeAt = t - shotIdx * SHOT_GAP_MS;
         }
       }
+      else if (mode === 'play') {
+        const i = Math.floor(el / FRAME_MS) % frames.length;
+        drawOrnament(ctx, cx, cy, r, t, drawFrame(i));
+        if (!saved) {
+          const bx = cx, by = cy + r * .7, br = r * .13;
+          ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+          text(saving ? '⏳' : '💾', bx, by + 1, br * 1.1, '#fff', false);
+          buttons.save = { x: bx - br * 1.3, y: by - br * 1.3, w: br * 2.6, h: br * 2.6 };
+        }
+      }
+      const f = 1 - (t - flashAt) / 250;
+      if (f > 0) { ctx.save(); ctx.fillStyle = `rgba(255,255,255,${f})`; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      if (holdStart) {
+        const p = Math.min(1, (t - holdStart) / HOLD_MS);
+        ctx.save(); ctx.lineWidth = Math.max(6, r * .05); ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(cx, cy, r - ctx.lineWidth, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
     }
-    else if (state === 'play') {
-      const i = Math.floor(el / FRAME_MS) % frames.length;
-      const j = jitter[i] || { a: 0, x: 0, y: 0 };
-      drawOrnament(ctx, cx, cy, r, t, (c, x, y, rr) => {
-        c.save(); c.translate(x + j.x * rr, y + j.y * rr); c.rotate(j.a);
-        c.drawImage(frames[i], -rr * 1.06, -rr * 1.06, rr * 2.12, rr * 2.12);
-        c.restore();
-      });
-      // little save button at the bottom of the bauble
-      saveBtn = { x: cx, y: cy + r * 0.66, r: r * 0.17 };
-      ctx.save();
-      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = '#1f1a17'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(saveBtn.x, saveBtn.y, saveBtn.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.font = `${saveBtn.r * 1.1}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(saving ? '⏳' : '💾', saveBtn.x, saveBtn.y + 1);
-      ctx.restore();
-    }
-
-    // camera flash
-    const f = 1 - (t - flashAt) / 250;
-    if (f > 0) { ctx.save(); ctx.fillStyle = `rgba(255,255,255,${f})`; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
-
-    // hold-to-exit ring
-    if (holdStart) {
-      const p = Math.min(1, (t - holdStart) / HOLD_MS);
-      ctx.save(); ctx.lineWidth = Math.max(6, r * .06); ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(cx, cy, r - ctx.lineWidth, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke(); ctx.restore();
-    }
-    requestAnimationFrame(boothLoop);
+    requestAnimationFrame(loop);
   }
-  let drawn = 0, saveBtn = null, saving = false;
+  requestAnimationFrame(loop);
 
-  // tap = start / retake, tap 💾 = save, hold = back to calibration
-  const HOLD_MS = 2000;
-  let holdStart = 0, holdTimer = null, held = false;
-  bc.addEventListener('pointerdown', e => {
+  // ---------- input ----------
+  const pts = new Map();
+  let drag = null, pinch = null, repeat = null, holdStart = 0, holdTimer = null, held = false;
+
+  function nudge(d) { circle.r = Math.min(0.6, Math.max(0.12, circle.r + d)); saveCircle(); }
+  function stopRepeat() { clearInterval(repeat); clearTimeout(repeat); repeat = null; }
+
+  cv.addEventListener('pointerdown', async e => {
     audio();
+    cv.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const x = e.clientX, y = e.clientY;
+
+    if (mode === 'intro') {
+      if (!hit(buttons.start, x, y)) return;
+      errMsg = '';
+      try { await startCamera(); setMode('calib'); }
+      catch (err) { errMsg = 'Allow camera access, then try again'; console.error(err); }
+      return;
+    }
+
+    if (mode === 'calib') {
+      if (pts.size === 2) {           // second finger → pinch
+        drag = null; stopRepeat();
+        const [a, b] = [...pts.values()];
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), r: circle.r };
+        return;
+      }
+      if (hit(buttons.done, x, y)) { saveCircle(); keepAwake(); setMode('idle'); return; }
+      if (hit(buttons.reset, x, y)) { circle = Object.assign({}, DEFAULT); saveCircle(); return; }
+      const step = hit(buttons.plus, x, y) ? 0.004 : hit(buttons.minus, x, y) ? -0.004 : 0;
+      if (step) { nudge(step); repeat = setTimeout(() => { repeat = setInterval(() => nudge(step), 40); }, 350); return; }
+      const { cx, cy } = geom();
+      drag = { id: e.pointerId, dx: x - cx, dy: y - cy };
+      return;
+    }
+
+    // photobooth: hold 2 s anywhere to go back to calibration
     held = false; holdStart = performance.now();
-    holdTimer = setTimeout(() => { held = true; holdStart = 0; openCalib(); }, HOLD_MS);
+    holdTimer = setTimeout(() => { held = true; holdStart = 0; setMode('calib'); }, HOLD_MS);
   });
-  const cancelHold = () => { clearTimeout(holdTimer); holdStart = 0; };
-  bc.addEventListener('pointercancel', cancelHold);
-  bc.addEventListener('pointerup', e => {
-    cancelHold();
-    if (held) return;
-    if (state === 'play' && saveBtn && Math.hypot(e.clientX - saveBtn.x, e.clientY - saveBtn.y) < saveBtn.r * 1.3) { save(); return; }
-    if (state === 'idle' || state === 'play') { drawn = 0; setState('count'); }
+
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (mode !== 'calib') return;
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()];
+      circle.r = Math.min(0.6, Math.max(0.12, pinch.r * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+    } else if (drag && e.pointerId === drag.id) {
+      circle.x = Math.min(1, Math.max(0, (e.clientX - drag.dx) / innerWidth));
+      circle.y = Math.min(1, Math.max(0, (e.clientY - drag.dy) / innerHeight));
+    }
   });
+
+  function up(e) {
+    pts.delete(e.pointerId);
+    if (mode === 'calib') {
+      stopRepeat();
+      if (pts.size < 2) pinch = null;
+      if (drag && drag.id === e.pointerId) drag = null;
+      saveCircle();
+      return;
+    }
+    clearTimeout(holdTimer); const wasHolding = holdStart; holdStart = 0;
+    if (held || !wasHolding || e.type === 'pointercancel') return;
+    const x = e.clientX, y = e.clientY;
+    if (mode === 'idle') { lastCount = 0; setMode('count'); }
+    else if (mode === 'play') {
+      if (!saved && hit(buttons.save, x, y)) save();
+      else if (!saving) { frames = []; setMode('idle'); }   // back to the start
+    }
+  }
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
 
   // ---------- save the stop motion as a short video ----------
   async function save() {
@@ -423,7 +393,7 @@
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { alert('Saving isn\u2019t supported in this browser.'); return; }
     saving = true;
     const S = 720, rc = document.createElement('canvas'); rc.width = rc.height = S;
-    const ctx = rc.getContext('2d');
+    const rx = rc.getContext('2d');
     const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
     const mime = types.find(m => MediaRecorder.isTypeSupported(m)) || '';
     const rec = new MediaRecorder(rc.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 4e6 } : undefined);
@@ -433,28 +403,25 @@
     const total = FRAME_MS * frames.length * 4, t0 = performance.now();
     await new Promise(res => {
       (function draw() {
-        const t = performance.now(), el = t - t0;
-        ctx.fillStyle = '#123d2a'; ctx.fillRect(0, 0, S, S);
-        const i = Math.floor(el / FRAME_MS) % frames.length, j = jitter[i];
-        drawOrnament(ctx, S / 2, S / 2, S * .46, t, (c, x, y, rr) => {
-          c.save(); c.translate(x + j.x * rr, y + j.y * rr); c.rotate(j.a);
-          c.drawImage(frames[i], -rr * 1.06, -rr * 1.06, rr * 2.12, rr * 2.12); c.restore();
+        const t = performance.now(), el = t - t0, i = Math.floor(el / FRAME_MS) % frames.length, j = jitter[i];
+        rx.fillStyle = GREEN; rx.fillRect(0, 0, S, S);
+        drawOrnament(rx, S / 2, S / 2, S * .46, t, (x, y, rr) => {
+          rx.save(); rx.translate(x + j.x * rr, y + j.y * rr); rx.rotate(j.a);
+          rx.drawImage(frames[i], -rr * 1.04, -rr * 1.04, rr * 2.08, rr * 2.08); rx.restore();
         });
         if (el < total) requestAnimationFrame(draw); else res();
       })();
     });
     rec.stop(); await done;
     const type = (mime || 'video/webm').split(';')[0];
-    const ext = type.includes('mp4') ? 'mp4' : 'webm';
-    const file = new File([new Blob(chunks, { type })], `xmas-ornament.${ext}`, { type });
-    saving = false;
+    const file = new File([new Blob(chunks, { type })], `xmas-ornament.${type.includes('mp4') ? 'mp4' : 'webm'}`, { type });
+    saving = false; saved = true;   // hide the save button; next tap goes back to the start
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'My Xmas ornament' }); return; }
     } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-
 })();
 </script>
 </body>
