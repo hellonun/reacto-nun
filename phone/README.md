@@ -33,6 +33,16 @@ Controls: **press & hold** anywhere (or the START button) to crank and start the
 **tap STOP** to turn it off; **BEEP!** honks the horn (different per engine); **hold ⚙** to pick another engine.
 On Android the phone also vibrates with the engine.
 
+### 🎄 Xmas Tree (`/xmas-tree/`)
+A photobooth for a cardboard Christmas tree with a round hole cut in it. The phone sits inside the tree, portrait, screen facing out, and the hole becomes an ornament with your face in it.
+
+1. **Start camera** (selfie camera; the page asks for permission).
+2. **Calibrate**: drag the circle onto where the hole is and use the slider to match its size. This is saved on the phone, so it only needs doing once per phone. Make sure the cardboard doesn't cover the selfie camera at the top of the phone.
+3. Slide the phone into the tree and **tap the ornament**: 3-2-1, then 5 snaps with pose prompts.
+4. The 5 snaps loop as a stop-motion bauble (gold rim, sparkles, falling snow). Tap again to retake, or tap 💾 to save a short video (shares on phones, downloads on a computer).
+
+Hold the ornament for 2 seconds to go back to calibration. If the ornament says "can't see you", the camera is covered or the room is too dark. Nothing is uploaded; the photos stay on the phone.
+
 ### 🧪 Phone demo (`/demo/`)
 One page that demos every phone sensor and output from the KU brief deck, for class and for kids to try. Pick a tile, or link straight to one with a hash, e.g. `/demo/#tilt`. The ‹ › buttons step through all of them.
 
@@ -49,6 +59,7 @@ This folder is the whole website. `.github/workflows/pages.yml` publishes only `
 - Eyes: `https://hellonun.github.io/reacto/eyes/`
 - Engine: `https://hellonun.github.io/reacto/engine/`
 - Demo: `https://hellonun.github.io/reacto/demo/`
+- Xmas Tree: `https://hellonun.github.io/reacto/xmas-tree/`
 
 To add a creation, make a new folder here with an `index.html` and add a card for it in `index.html`.
 
