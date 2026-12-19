@@ -109,7 +109,7 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const U = n => gl.getUniformLocation(p, n);
     gl.viewport(0, 0, FE, FE);
-    return { c, render(src, mirror = true, k = 0.6) {
+    return { c, render(src, mirror = true, k = 0.22) {
       const sw = src.videoWidth, sh2 = src.videoHeight; if (!sw) return false;
       try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); } catch (e) { return false; }
       const s = Math.min(sw, sh2);
@@ -167,10 +167,15 @@
       star(c, cx + Math.cos(s.a) * s.d * r, cy + Math.sin(s.a) * s.d * r, r * 0.06 * s.s * tw);
     }
     c.restore();
-    const w = Math.max(4, r * 0.05);
+    const w = Math.max(4, r * 0.07);
     const rim = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
     rim.addColorStop(0, '#fff3b0'); rim.addColorStop(.35, GOLD); rim.addColorStop(.7, '#b7791f'); rim.addColorStop(1, '#ffe27a');
     c.lineWidth = w; c.strokeStyle = rim; c.beginPath(); c.arc(cx, cy, r - w / 2, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#fff3b0';
+    for (let i = 0, n = 36; i < n; i++) {
+      const a = i / n * Math.PI * 2;
+      c.beginPath(); c.arc(cx + Math.cos(a) * (r - w * 1.6), cy + Math.sin(a) * (r - w * 1.6), w * 0.22, 0, Math.PI * 2); c.fill();
+    }
   }
 
   // ---------- sound ----------
@@ -193,9 +198,9 @@
     .forEach(([f, w]) => tone(f, 0.25, 'triangle', 0.15, w));
 
   // ---------- state ----------
-  // intro → calib → idle → count → shoot → play (→ saved) → idle
+  // intro → calib → idle → count → shoot → play → idle
   let mode = 'intro', modeAt = 0, frames = [], jitter = [], shotIdx = 0, flashAt = -1e9, lastCount = 0;
-  let saving = false, saved = false, errMsg = '', buttons = {};
+  let errMsg = '', buttons = {};
   const setMode = m => { mode = m; modeAt = performance.now(); };
 
   let wakeLock = null;
@@ -284,20 +289,13 @@
           frames.push(capture()); shutter(); flashAt = t; shotIdx++;
           if (shotIdx >= SHOTS) {
             jitter = frames.map(() => ({ a: (Math.random() - .5) * .05, x: (Math.random() - .5) * .025, y: (Math.random() - .5) * .025 }));
-            saved = false; setMode('play'); setTimeout(jingle, 300);
+            setMode('play'); setTimeout(jingle, 300);
           } else modeAt = t - shotIdx * SHOT_GAP_MS;
         }
       }
       else if (mode === 'play') {
         const i = Math.floor(el / FRAME_MS) % frames.length;
         drawOrnament(ctx, cx, cy, r, t, drawFrame(i));
-        if (!saved) {
-          const bx = cx, by = cy + r * .7, br = r * .13;
-          ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-          text(saving ? '⏳' : '💾', bx, by + 1, br * 1.1, '#fff', false);
-          buttons.save = { x: bx - br * 1.3, y: by - br * 1.3, w: br * 2.6, h: br * 2.6 };
-        }
       }
       const f = 1 - (t - flashAt) / 250;
       if (f > 0) { ctx.save(); ctx.fillStyle = `rgba(255,255,255,${f})`; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
@@ -379,49 +377,11 @@
     if (held || !wasHolding || e.type === 'pointercancel') return;
     const x = e.clientX, y = e.clientY;
     if (mode === 'idle') { lastCount = 0; setMode('count'); }
-    else if (mode === 'play') {
-      if (!saved && hit(buttons.save, x, y)) save();
-      else if (!saving) { frames = []; setMode('idle'); }   // back to the start
-    }
+    else if (mode === 'play') { frames = []; setMode('idle'); }   // tap → back to the start
   }
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
 
-  // ---------- save the stop motion as a short video ----------
-  async function save() {
-    if (saving || !frames.length) return;
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { alert('Saving isn\u2019t supported in this browser.'); return; }
-    saving = true;
-    const S = 720, rc = document.createElement('canvas'); rc.width = rc.height = S;
-    const rx = rc.getContext('2d');
-    const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-    const mime = types.find(m => MediaRecorder.isTypeSupported(m)) || '';
-    const rec = new MediaRecorder(rc.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 4e6 } : undefined);
-    const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    const done = new Promise(r => rec.onstop = r);
-    rec.start();
-    const total = FRAME_MS * frames.length * 4, t0 = performance.now();
-    await new Promise(res => {
-      (function draw() {
-        const t = performance.now(), el = t - t0, i = Math.floor(el / FRAME_MS) % frames.length, j = jitter[i];
-        rx.fillStyle = GREEN; rx.fillRect(0, 0, S, S);
-        drawOrnament(rx, S / 2, S / 2, S * .46, t, (x, y, rr) => {
-          rx.save(); rx.translate(x + j.x * rr, y + j.y * rr); rx.rotate(j.a);
-          rx.drawImage(frames[i], -rr * 1.04, -rr * 1.04, rr * 2.08, rr * 2.08); rx.restore();
-        });
-        if (el < total) requestAnimationFrame(draw); else res();
-      })();
-    });
-    rec.stop(); await done;
-    const type = (mime || 'video/webm').split(';')[0];
-    const file = new File([new Blob(chunks, { type })], `xmas-ornament.${type.includes('mp4') ? 'mp4' : 'webm'}`, { type });
-    saving = false; saved = true;   // hide the save button; next tap goes back to the start
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'My Xmas ornament' }); return; }
-    } catch (e) { if (e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
 })();
 </script>
 </body>
