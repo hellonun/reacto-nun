@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#2fbf5b">
+<meta name="theme-color" content="#3f9a5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Reacto · Xmas Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; overflow:hidden; background:#2fbf5b; overscroll-behavior:none;
-    -webkit-user-select:none; user-select:none; font-family:'Baloo 2', system-ui, sans-serif; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#3f9a5c; overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none; font-family:'Outfit', system-ui, sans-serif; }
   #cv { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
   #video { position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; }
 </style>
@@ -26,7 +26,10 @@
 (() => {
   const cv = document.getElementById('cv');
   const video = document.getElementById('video');
-  const GREEN = '#2fbf5b', INK = '#1f1a17', GOLD = '#ffcc33', RED = '#e2343d';
+  // reacto.club palette: paper green, sunny yellow, orange, periwinkle, teal
+  const GREEN = '#3f9a5c', INK = '#111', GOLD = '#ffcc33', ORANGE = '#ee6c2d', YELLOW = '#f7dc4a', LILAC = '#727ff2', TEAL = '#62b5a6';
+  const PAL = [YELLOW, ORANGE, LILAC, TEAL];
+  const FONT = "'Outfit', system-ui, sans-serif";
   const SHOTS = 5, FRAME_MS = 280, TICK_MS = 600, SHOT_GAP_MS = TICK_MS * 3, HOLD_MS = 2000;
 
   const store = {
@@ -48,26 +51,95 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function text(str, x, y, size, color = '#fff', outline = true) {
+  // lowercase, rounded type with a soft paper shadow (like reacto.club)
+  function text(str, x, y, size, color = '#fff', shadow = true, weight = 800) {
     ctx.save();
-    ctx.font = `800 ${size}px 'Baloo 2', system-ui, sans-serif`;
+    ctx.font = `${weight} ${size}px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (outline) { ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(31,26,23,.85)'; ctx.strokeText(str, x, y); }
+    if (shadow) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = size * .12; ctx.shadowOffsetY = size * .04; }
     ctx.fillStyle = color; ctx.fillText(str, x, y);
     ctx.restore();
   }
-  // round button drawn on the canvas; returns a hit area
-  function button(label, x, y, w, h, bg = '#fff', fg = INK) {
+  // pill buttons: 'white' (white pill, black text), 'primary' (orange pill, white text), 'outline'
+  function button(label, x, y, w, h, kind = 'white') {
     ctx.save();
-    ctx.fillStyle = INK; roundRect(x - w / 2, y - h / 2 + 4, w, h, h / 2); ctx.fill();
-    ctx.fillStyle = bg; roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+    if (kind === 'outline') { ctx.lineWidth = Math.max(2, h * .06); ctx.strokeStyle = '#fff'; ctx.stroke(); }
+    else { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = h * .25; ctx.shadowOffsetY = h * .06; ctx.fillStyle = kind === 'primary' ? ORANGE : '#fff'; ctx.fill(); }
     ctx.restore();
-    text(label, x, y + 1, h * 0.5, fg, false);
-    return { x: x - w / 2, y: y - h / 2, w, h: h + 4 };
+    text(label, x, y + h * .02, h * .46, kind === 'white' ? INK : '#fff', false, 700);
+    return { x: x - w / 2, y: y - h / 2, w, h };
+  }
+  function pill(label, x, y, h) {           // a non-button label, like the site's white pills
+    ctx.save(); ctx.font = `700 ${h * .5}px ${FONT}`;
+    const w = ctx.measureText(label).width + h * 1.1; ctx.restore();
+    return button(label, x, y, w, h);
   }
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   const hit = (b, x, y) => b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+
+  // ---------- paper texture + paper-cut decorations ----------
+  const paper = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d'), img = x.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = Math.random(), v = n > .985 ? 0 : n > .97 ? 255 : 128 + (Math.random() - .5) * 22;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = n > .97 ? 40 : 18;
+    }
+    x.putImageData(img, 0, 0);
+    return ctx.createPattern(c, 'repeat');
+  })();
+  function paperBg() {
+    paperBg();
+    ctx.fillStyle = paper; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  }
+  // felt snowflake: six chunky arms with little side branches
+  function feltFlake(c, x, y, R, color, rot = 0) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.strokeStyle = color; c.lineCap = 'round'; c.lineWidth = R * .26;
+    c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = R * .15; c.shadowOffsetY = R * .06;
+    c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, ca = Math.cos(a), sa = Math.sin(a);
+      c.moveTo(0, 0); c.lineTo(ca * R, sa * R);
+      const bx = ca * R * .55, by = sa * R * .55;
+      c.moveTo(bx, by); c.lineTo(bx + Math.cos(a + .8) * R * .3, by + Math.sin(a + .8) * R * .3);
+      c.moveTo(bx, by); c.lineTo(bx + Math.cos(a - .8) * R * .3, by + Math.sin(a - .8) * R * .3);
+    }
+    c.stroke(); c.restore();
+  }
+  // hand-drawn doodle star
+  function doodleStar(c, x, y, R, rot = 0) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.strokeStyle = INK; c.lineWidth = Math.max(1.5, R * .08); c.lineJoin = 'round';
+    c.beginPath();
+    for (let i = 0; i <= 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? R * .38 : R * (.9 + (i % 4) * .05); c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    c.stroke();
+    c.beginPath(); c.moveTo(0, R * 1.05); c.lineTo(0, R * 1.3); c.stroke();
+    c.restore();
+  }
+  // string of paper party lights across the top
+  function garland(t) {
+    const W = innerWidth, top = Math.max(20, innerHeight * .03), sag = W * .1;
+    ctx.save();
+    ctx.strokeStyle = '#8a5a3c'; ctx.lineWidth = 3; ctx.setLineDash([5, 3]);
+    const pts = [];
+    ctx.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const u = i / 60, x = -10 + u * (W + 20), seg = (u * 2) % 1, y = top + Math.sin(seg * Math.PI) * sag;
+      pts.push([x, y]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    const n = 9;
+    for (let k = 0; k < n; k++) {
+      const p = pts[Math.round((k + .5) / n * 60)], col = PAL[k % 4], rr = W * .028;
+      const glow = .5 + .5 * Math.sin(t / 500 + k);
+      ctx.shadowColor = col; ctx.shadowBlur = 10 + glow * 12;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(p[0], p[1] + rr * 1.1, rr * .85, rr, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
 
   // ---------- camera ----------
   let stream = null;
@@ -149,11 +221,11 @@
     edge.addColorStop(0, 'rgba(90,0,10,0)'); edge.addColorStop(1, 'rgba(90,0,10,.6)');
     c.fillStyle = edge; c.fillRect(cx - r, cy - r, r * 2, r * 2);
     if (snow) {
-      c.fillStyle = 'rgba(255,255,255,.9)';
-      for (const f of flakes) {
+      flakes.forEach((f, k) => {
         const y = ((f.y + 1 + t / 1000 * f.v) % 2) - 1, x = f.x + Math.sin(t / 900 + f.w) * 0.03;
-        c.beginPath(); c.arc(cx + x * r, cy + y * r, f.s * r, 0, Math.PI * 2); c.fill();
-      }
+        if (k % 4 === 0) feltFlake(c, cx + x * r, cy + y * r, f.s * r * 2.2, k % 8 ? '#fff' : PAL[k % 3], t / 2000 + f.w);
+        else { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(cx + x * r, cy + y * r, f.s * r, 0, Math.PI * 2); c.fill(); }
+      });
     }
     const g = c.createRadialGradient(cx - r * .42, cy - r * .48, 0, cx - r * .42, cy - r * .48, r * .55);
     g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -238,12 +310,19 @@
     ctx.fillStyle = GREEN; ctx.fillRect(0, 0, innerWidth, innerHeight);
 
     if (mode === 'intro') {
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
-      text('🎄', cx, cy - r * .42, r * .36, '#fff', false);
-      text('Xmas Tree', cx, cy - r * .1, r * .2, INK, false);
-      text('Become a stop-motion ornament', cx, cy + r * .07, r * .075, 'rgba(31,26,23,.65)', false);
-      buttons.start = button('Start camera', cx, cy + r * .34, r * .9, r * .2, RED, '#fff');
-      if (errMsg) text(errMsg, cx, cy + r * .62, r * .06, RED, false);
+      garland(t);
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6; ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+      feltFlake(ctx, cx - r * .78, cy - r * .62, r * .14, YELLOW, .3);
+      feltFlake(ctx, cx + r * .8, cy + r * .6, r * .12, ORANGE, .1);
+      feltFlake(ctx, cx - r * .7, cy + r * .78, r * .09, LILAC, .6);
+      doodleStar(ctx, cx + r * .72, cy - r * .72, r * .1, .2);
+      text('become an ornament', cx, cy - r * .42, r * .085, INK, false, 300);
+      ctx.fillStyle = INK; ctx.fillRect(cx - r * .3, cy - r * .33, r * .6, 2);
+      text('xmas tree', cx, cy - r * .16, r * .22, INK, false, 800);
+      text('5 snaps, one stop-motion bauble.', cx, cy + r * .04, r * .075, INK, false, 500);
+      buttons.start = button('start camera', cx, cy + r * .34, r * .86, r * .2, 'primary');
+      if (errMsg) text(errMsg, cx, cy + r * .6, r * .06, ORANGE, false, 600);
     }
 
     else if (mode === 'calib') {
@@ -254,21 +333,21 @@
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
       ctx.restore();
       ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, r - 2, 0, Math.PI * 2); ctx.stroke();
-      text('Drag to move · pinch to resize', cx, cy - r * .55, r * .075);
-      text('Fit me to the hole', cx, cy - r * .38, r * .11);
+      text('drag to move · pinch to resize', cx, cy - r * .55, r * .075, '#fff', true, 500);
+      text('fit me to the hole', cx, cy - r * .38, r * .12);
       const bs = r * .22;
       buttons.minus = button('−', cx - r * .5, cy + r * .1, bs, bs);
       buttons.plus = button('+', cx + r * .5, cy + r * .1, bs, bs);
-      buttons.reset = button('Reset', cx, cy + r * .1, r * .36, bs * .7);
-      buttons.done = button('Done', cx, cy + r * .5, r * .6, r * .2, RED, '#fff');
+      buttons.reset = button('reset', cx, cy + r * .1, r * .36, bs * .72, 'outline');
+      buttons.done = button('done', cx, cy + r * .5, r * .56, r * .2, 'primary');
     }
 
     else {
       checkDark(t);
       if (mode === 'idle') {
         drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => drawCam(x, y, rr));
-        if (dark) text('📷 can\u2019t see you', cx, cy, r * .13, GOLD);
-        else text('Tap me!', cx, cy + r * .5, r * .2 * (1 + Math.sin(t / 250) * .06));
+        if (dark) pill('can\u2019t see you 📷', cx, cy, r * .2);
+        else pill('tap me!', cx, cy + r * .5 + Math.sin(t / 250) * r * .015, r * .22);
       }
       else if (mode === 'shoot') {
         drawOrnament(ctx, cx, cy, r, t, (x, y, rr) => drawCam(x, y, rr), false);
@@ -278,9 +357,9 @@
         if (n >= 1) {
           const key = shotIdx * 10 + n;
           if (key !== lastCount) { lastCount = key; tone(660, .12, 'square', .12); }
-          text(String(n), cx, cy, r * .7 * (1 + (1 - (into % TICK_MS) / TICK_MS) * .3), GOLD);
+          text(String(n), cx, cy, r * .75 * (1 + (1 - (into % TICK_MS) / TICK_MS) * .25), '#fff');
         }
-        text(`${shotIdx + 1} / ${SHOTS}`, cx, cy - r * .6, r * .13);
+        pill(`${shotIdx + 1} / ${SHOTS}`, cx, cy - r * .58, r * .16);
         if (into >= SHOT_GAP_MS) {
           frames.push(capture()); shutter(); flashAt = t; shotIdx++;
           if (shotIdx >= SHOTS) {
