@@ -37,8 +37,8 @@ On Android the phone also vibrates with the engine.
 A photobooth for a cardboard Christmas tree with a round hole cut in it. The phone sits inside the tree, portrait, screen facing out, and the hole becomes an ornament with your face in it. Every control is inside the circle, so it all works by tapping through the hole.
 
 1. **Start camera** (selfie camera; the page asks for permission).
-2. **Calibrate**: drag the circle onto the hole, and pinch or use **− / +** to match its size (**Reset** goes back to 95% of the screen width). This is saved on the phone. Make sure the cardboard doesn't cover the selfie camera at the top of the phone.
-3. **Tap the ornament**: it counts down 3-2-1 before each of the 5 snaps. The camera has a slight fisheye effect, so it looks like you're inside the bauble.
+2. **Calibrate**: drag the circle onto the hole and pinch to match its size (**Reset** goes back to 95% of the screen width). This is saved on the phone. Make sure the cardboard doesn't cover the selfie camera at the top of the phone.
+3. The ornament shows a sample stop-motion of Santa until you start. **Tap the ornament**: it counts down 3-2-1 before each of the 5 snaps. The camera has a slight fisheye effect, so it looks like you're inside the bauble.
 4. The 5 snaps loop as a stop-motion ornament (gold rim, sparkles, falling snow). Tap the ornament to go back to the start.
 
 Hold the ornament for 2 seconds to go back to calibration. If the ornament says "can't see you", the camera is covered or the room is too dark. Nothing is uploaded; the photos stay on the phone.
